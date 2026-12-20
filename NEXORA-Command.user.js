@@ -1,10 +1,12 @@
 // ==UserScript==
 // @name         NEXORA Command — OpenFront
 // @namespace    local.openfront.max-spend
-// @version      1.0.2
+// @version      1.0.3
 // @description  Advanced command tools for OpenFront featuring missile queues, hydrogen follow-ups, warship construction, building upgrades, and a customizable command panel.
 // @author       pedrosatapesh-debug
 // @license      MIT
+// @icon         https://raw.githubusercontent.com/pedrosatapesh-debug/nexora-command/main/assets/icon-32.png
+// @icon64       https://raw.githubusercontent.com/pedrosatapesh-debug/nexora-command/main/assets/icon-64.png
 // @homepageURL  https://github.com/pedrosatapesh-debug/nexora-command
 // @supportURL   https://github.com/pedrosatapesh-debug/nexora-command/issues
 // @updateURL    https://raw.githubusercontent.com/pedrosatapesh-debug/nexora-command/main/NEXORA-Command.user.js
