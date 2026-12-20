@@ -1,16 +1,22 @@
 <div align="center">
 
-# ⚡ NEXORA Command
+<img src="./assets/banner.png"
+     alt="NEXORA Command — Command Smarter. Execute Faster."
+     width="100%">
 
-### Command Smarter. Execute Faster.
+<br>
+<br>
 
-Advanced Command Tools for OpenFront
+**Advanced Command Tools for OpenFront**
 
-[![Version](https://img.shields.io/badge/Version-1.0.1-8B5CF6?style=for-the-badge)](https://github.com/pedrosatapesh-debug/nexora-command)
+<br>
+
+
+[![Version](https://img.shields.io/badge/Version-1.0.2-8B5CF6?style=for-the-badge)](https://github.com/pedrosatapesh-debug/nexora-command/releases/tag/v1.0.2)
 [![License](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
-[![Status](https://img.shields.io/badge/Status-Experimental-F59E0B?style=for-the-badge)](https://github.com/pedrosatapesh-debug/nexora-command/issues)
+[![Status](https://img.shields.io/badge/Status-Public_Preview-F59E0B?style=for-the-badge)](https://github.com/pedrosatapesh-debug/nexora-command/releases)
 
 <br>
 
