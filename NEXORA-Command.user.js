@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NEXORA Command — OpenFront
 // @namespace    local.openfront.max-spend
-// @version      1.0.3
+// @version      1.0.4
 // @description  Advanced command tools for OpenFront featuring missile queues, hydrogen follow-ups, warship construction, building upgrades, and a customizable command panel.
 // @author       pedrosatapesh-debug
 // @license      MIT
@@ -21,6 +21,11 @@
 
 (() => {
   'use strict';
+
+  const SCRIPT_VERSION =
+    typeof GM_info !== 'undefined'
+      ? GM_info.script.version
+      : '1.0.4';
 
   const MENU_KEY = 'KeyM';
   const PANEL_ID = 'of-local-max-spend'; // Also prevents double installation with Assist v3.
@@ -124,7 +129,7 @@
       <button id="launcher" dir="ltr" aria-label="Open NEXORA Command" title="NEXORA Command · M" aria-expanded="false" aria-controls="deck"><span id="lamp"></span>NX</button>
       <section id="deck" aria-labelledby="title" hidden>
         <header dir="ltr">
-          <div><div class="mark">OPENFRONT · v1.0.1</div><h2 id="title">NEXORA <span>Command</span></h2></div>
+          <div><div class="mark">OPENFRONT · v${SCRIPT_VERSION}</div><h2 id="title">NEXORA <span>Command</span></h2></div>
           <div class="row"><kbd>M</kbd><button id="close" aria-label="Close panel">×</button></div>
         </header>
         <div class="card row power">
