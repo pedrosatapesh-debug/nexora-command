@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NEXORA Command — OpenFront
 // @namespace    local.openfront.max-spend
-// @version      1.0.4
+// @version      1.0.5
 // @description  Advanced command tools for OpenFront featuring missile queues, hydrogen follow-ups, warship construction, building upgrades, and a customizable command panel.
 // @author       pedrosatapesh-debug
 // @license      MIT
@@ -25,15 +25,15 @@
   const SCRIPT_VERSION =
     typeof GM_info !== 'undefined'
       ? GM_info.script.version
-      : '1.0.4';
+      : '1.0.5';
 
   const MENU_KEY = 'KeyM';
+  const POWER_KEY = 'F8';
   const PANEL_ID = 'of-local-max-spend'; // Also prevents double installation with Assist v3.
   const STORAGE_KEY = `${PANEL_ID}:options`;
   const NATIVE_CAP = 50;
   const WARSHIPS_PER_CLICK = 100;
-  const WARSHIP_WAVE = 25;
-  const WARSHIP_PRICE_PLATEAU = 1_000_000n;
+  const WARSHIP_CONFIRM_MS = 12_000;
   const MANUAL_QUEUE_CAP = 200;
   const MAX_CUSTOM_SALVO = Number.MAX_SAFE_INTEGER;
   const SOLO_MISSILE_WAVE = 100; // Native orders, not individual missiles.
@@ -86,6 +86,8 @@
       .stack { margin-top:10px; }
       .card { margin-top:9px; border:1px solid var(--line); background:#142631; border-radius:12px; }
       .power { padding:10px 12px; background:#173238; }
+      .power-key { display:grid; justify-items:center; gap:4px; }
+      .power-key kbd { font-size:10px; color:var(--muted); border-color:#425f65; }
       button, input, select { font:inherit; color:inherit; accent-color:var(--accent); }
       button, input[type=number], input[type=text], select { padding:4px 8px; border:1px solid #425f69;
         background:var(--base); border-radius:8px; }
@@ -134,9 +136,27 @@
         </header>
         <div class="card row power">
           <div><label for="enabled"><b>Enable assistant</b></label><p class="hint" id="power-state">Off · Standard game controls are active.</p></div>
-          <label class="toggle" dir="ltr"><input id="enabled" type="checkbox" role="switch" autocomplete="off" aria-label="Enable assistant"><span></span></label>
+          <div class="power-key">
+            <label class="toggle" dir="ltr"><input id="enabled" type="checkbox" role="switch" autocomplete="off" aria-label="Enable assistant" aria-keyshortcuts="${POWER_KEY}"><span></span></label>
+            <kbd title="Toggle assistant">${POWER_KEY}</kbd>
+          </div>
         </div>
-        <details class="card" id="missile-fold" open>
+        <details class="card" id="upgrade-fold">
+          <summary>Building upgrades <span class="state" id="upgrade-mode-state"></span></summary>
+          <fieldset id="upgrade-settings" disabled>
+            <div class="segments">
+              <label class="segment"><input type="radio" name="upgrade-mode" id="full-upgrades" checked><span>Up to 50</span></label>
+              <label class="segment"><input type="radio" name="upgrade-mode" id="custom-upgrades"><span>Custom</span></label>
+            </div>
+            <div id="custom-upgrade-body" class="stack" hidden>
+              <div class="row"><label for="upgrade-number">Levels per click</label><input id="upgrade-number" type="number" min="1" max="50" step="1" value="10"></div>
+              <input id="upgrade-slider" type="range" min="1" max="50" step="1" value="10" dir="ltr" aria-label="Upgrade levels">
+              <div class="chips" id="upgrade-presets">${chips(UPGRADE_PRESETS, 'upgrade-number')}</div>
+            </div>
+            <p class="hint">The assistant uses the total cost shown by the game to order only the levels you can afford.</p>
+          </fieldset>
+        </details>
+        <details class="card" id="missile-fold">
           <summary>Missiles <span class="state" id="missile-mode-state"></span></summary>
           <fieldset id="missile-settings" disabled>
             <div class="segments">
@@ -179,22 +199,7 @@
           <fieldset id="warship-settings" disabled>
             <div class="row"><label for="ship-count">Warships per click</label><input id="ship-count" type="number" min="1" max="${WARSHIPS_PER_CLICK}" step="1" value="100"></div>
             <div class="chips">${chips([1, 5, 10, 25, 50, 100], 'ship-count')}</div>
-            <p class="hint">The assistant checks the price of each warship until the price levels off, then places orders in waves.</p>
-          </fieldset>
-        </details>
-        <details class="card" id="upgrade-fold">
-          <summary>Building upgrades <span class="state" id="upgrade-mode-state"></span></summary>
-          <fieldset id="upgrade-settings" disabled>
-            <div class="segments">
-              <label class="segment"><input type="radio" name="upgrade-mode" id="full-upgrades" checked><span>Up to 50</span></label>
-              <label class="segment"><input type="radio" name="upgrade-mode" id="custom-upgrades"><span>Custom</span></label>
-            </div>
-            <div id="custom-upgrade-body" class="stack" hidden>
-              <div class="row"><label for="upgrade-number">Levels per click</label><input id="upgrade-number" type="number" min="1" max="50" step="1" value="10"></div>
-              <input id="upgrade-slider" type="range" min="1" max="50" step="1" value="10" dir="ltr" aria-label="Upgrade levels">
-              <div class="chips" id="upgrade-presets">${chips(UPGRADE_PRESETS, 'upgrade-number')}</div>
-            </div>
-            <p class="hint">The assistant uses the total cost shown by the game to order only the levels you can afford.</p>
+            <p class="hint">Each ship is priced and confirmed before the next order. Lost ships are not replaced.</p>
           </fieldset>
         </details>
         <footer>
@@ -289,6 +294,7 @@
   paintOptions();
   function showPanel(show) {
     ui.activeElement?.blur();
+    if (show) for (const fold of ui.querySelectorAll('details')) fold.open = false;
     $('launcher').hidden = show;
     $('deck').hidden = !show;
     $('launcher').setAttribute('aria-expanded', String(show));
@@ -325,7 +331,7 @@
       cancelRun();
       return;
     }
-    if (e.code !== MENU_KEY || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    if ((e.code !== MENU_KEY && e.code !== POWER_KEY) || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing) return;
     const path = e.composedPath();
     if (!path.includes(panel) && path.some((n) => n instanceof HTMLElement &&
       (n.isContentEditable || n.matches('input,textarea,select,[role=textbox]')))) return;
@@ -333,7 +339,8 @@
     e.stopImmediatePropagation();
     if (!e.repeat) {
       panelKeys.add(e.code);
-      showPanel($('deck').hidden);
+      if (e.code === POWER_KEY) enabled.click();
+      else showPanel($('deck').hidden);
     }
   }, true);
   panel.addEventListener('keydown', (e) => {
@@ -361,7 +368,8 @@
     bar.max = Math.max(1, p.goal);
     bar.value = p.main;
     const done = p.all ? fmt(p.main) : `${fmt(p.main)} of ${fmt(p.goal)}`;
-    const extra = p.hydrogenSent ? ` · Hydrogen follow-ups: ${fmt(p.hydrogen)} of ${fmt(p.hydrogenSent)} confirmed` : '';
+    const extra = p.ships ? ` · ${fmt(p.remaining)} active at last check`
+      : p.hydrogenSent ? ` · Hydrogen follow-ups: ${fmt(p.hydrogen)} of ${fmt(p.hydrogenSent)} confirmed` : '';
     $('progress-text').textContent = `${p.ships ? 'Warships' : 'Primary missiles'}: ${fmt(p.sent)} sent · ${done} confirmed${extra}`;
   }
   function cancelRun(message = 'Queue canceled. Orders already sent cannot be undone.') {
@@ -528,8 +536,7 @@
       for (const unit of player.units(type)) {
         const id = unit.id();
         if (seen.has(id) || !unit.isActive()) continue;
-        const destination = type === 'Warship' ? unit.warshipState?.()?.patrolTile : unit.targetTile?.();
-        if (destination !== tile) continue;
+        if (unit.targetTile?.() !== tile) continue;
         seen.add(id);
         if (++confirmed === sent) return confirmed;
       }
@@ -574,9 +581,12 @@
     const { player, action, event, live, update, report, pacer, send } = ctx;
     const { type, tile } = action;
     let goldLeft = player.gold();
-    const p = { ships: true, goal: count('ship-count'), sent: 0, main: 0 };
+    const p = { ships: true, goal: count('ship-count'), sent: 0, main: 0, remaining: 0 };
+    const confirmed = new Set();
+    const seen = new Set();
     update(p);
-    while (p.main < p.goal) {
+    // One native order per ship. Never retry an uncertain order or replace losses.
+    while (p.sent < p.goal) {
       if (!await orderWindow(ctx)) return STOPPED;
       const choice = await quote(player, tile, type);
       if (!live()) return STOPPED;
@@ -585,26 +595,33 @@
       const cost = choice.cost;
       if (cost > budget) return NO_GOLD;
       if (!Number.isSafeInteger(choice.canBuild)) return BLOCKED;
-      // Warships ignore native amount. Requote the rising prices individually.
-      const flat = cost === 0n || cost === WARSHIP_PRICE_PLATEAU;
-      const cap = Math.min(flat ? WARSHIP_WAVE : 1, p.goal - p.main, pacer?.read().available ?? WARSHIP_WAVE);
-      const amount = affordable(cap, budget, cost);
-      if (!amount) return NO_GOLD;
-      const seen = new Set(player.units(type).map((unit) => unit.id()));
-      for (let i = 0; i < amount; i++) {
-        if (!live()) return STOPPED;
-        pacer?.spend();
-        send(withAmount(event, 1, type));
-        p.sent++;
+      // canBuild is the spawn port, while patrolTile is the clicked destination.
+      for (const ship of player.units(type)) seen.add(ship.id());
+      pacer?.spend();
+      send(withAmount(event, 1, type));
+      p.sent++;
+      update(p);
+      report(`Waiting for warship ${fmt(p.sent)} of ${fmt(p.goal)}…`);
+      const deadline = performance.now() + WARSHIP_CONFIRM_MS;
+      while (live()) {
+        const fleet = player.units(type).filter((ship) => ship.isActive());
+        const built = fleet.find((ship) => !seen.has(ship.id()) && ship.warshipState?.()?.patrolTile === tile);
+        if (built) {
+          seen.add(built.id());
+          confirmed.add(built.id());
+          p.main = confirmed.size;
+          goldLeft -= cost;
+        }
+        const timedOut = performance.now() >= deadline;
+        if (built || timedOut) {
+          p.remaining = fleet.filter((ship) => confirmed.has(ship.id())).length;
+          update(p);
+          if (!built) return `Warship ${fmt(p.sent)} not confirmed. Queue stopped without retrying.`;
+          break;
+        }
+        await delay(25);
       }
-      goldLeft -= cost * BigInt(amount);
-      update(p);
-      report('Waiting for warship confirmation…');
-      const accepted = await confirmWave(ctx, type, tile, seen, amount);
-      p.main += accepted;
-      update(p);
       if (!live()) return STOPPED;
-      if (accepted < amount) return INCOMPLETE;
     }
     return `Warships confirmed: ${fmt(p.main)}.`;
   }
